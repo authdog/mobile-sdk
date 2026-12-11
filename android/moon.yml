@@ -14,8 +14,14 @@ toolchains:
 
 tasks:
   test:
-    description: Run the Android client unit tests on the JVM.
-    command: ./gradlew test
+    description: Run the Android client unit tests on the JVM. Gradle starts on the JDK pinned in .prototools.
+    command:
+      - proto
+      - exec
+      - java
+      - "--"
+      - ./gradlew
+      - test
     inputs:
       - src/**/*
       - build.gradle.kts
