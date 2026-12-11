@@ -7,11 +7,31 @@ public struct AuthdogClient: Sendable {
     public let baseURL: String
     public let apiKey: String?
     public let timeout: TimeInterval
+    let session: URLSession
 
-    public init(baseURL: String, apiKey: String? = nil, timeout: TimeInterval = 10) throws {
+    public init(
+        baseURL: String,
+        apiKey: String? = nil,
+        timeout: TimeInterval = 10,
+        session: URLSession? = nil
+    ) throws {
         self.baseURL = try Self.normalizeBaseURL(baseURL)
         self.apiKey = apiKey
         self.timeout = timeout
+        self.session = session ?? Self.defaultSession()
+    }
+
+    private static func defaultSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(
+            configuration: configuration,
+            delegate: RedirectStopper.shared,
+            delegateQueue: nil
+        )
     }
 
     static func normalizeBaseURL(_ baseURL: String) throws -> String {
@@ -33,5 +53,20 @@ public struct AuthdogClient: Sendable {
         }
 
         return trimmed
+    }
+}
+
+/// Stops a redirect so the access token is not sent on a second hop.
+final class RedirectStopper: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    static let shared = RedirectStopper()
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Sign a person in on Expo, iOS, and Android through the system browser, using the environment's hosted Authdog sign-in."
 

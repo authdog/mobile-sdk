@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "Read the signed-in person's Authdog profile from the mobile clients, with the same success and failure behavior as the core SDKs."
 

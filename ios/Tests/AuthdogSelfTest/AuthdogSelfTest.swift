@@ -39,6 +39,9 @@ enum AuthdogSelfTest {
             }
         }
 
+        failed += runUserInfoTests()
+        failed += runSignInTests()
+
         if failed != 0 {
             fputs("\(failed) failed\n", stderr)
             exit(1)

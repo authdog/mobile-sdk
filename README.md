@@ -57,7 +57,9 @@ val client = AuthdogClient(
 
 - One client shape on Expo, iOS, and Android: base URL, optional API key, 10 second timeout.
 - A trailing slash on the base URL is removed. Anything other than `http` or `https` is rejected.
-- Authentication and API errors are separate types. The user-agent does not carry the API key.
+- `getUserInfo(accessToken)` reads the signed-in person from `GET /v1/userinfo`. The access token is the bearer credential. A constructor API key is not sent on that call.
+- `signIn` opens the system browser for an authorization-code sign-in with PKCE S256. Discovery is read from the issuer as given. A client secret is refused. Expo calls optional peer `expo-web-browser`. iOS uses `ASWebAuthenticationSession`. Android takes the browser callback from the app.
+- Authentication and API errors are separate types. The user-agent does not carry the API key, the authorization code, or the tokens.
 
 ## Build from source
 

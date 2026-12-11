@@ -1,6 +1,8 @@
 package com.authdog.sdk
 
 import java.net.URI
+import java.net.http.HttpClient
+import java.time.Duration
 
 const val SDK_VERSION: String = "0.1.0"
 const val USER_AGENT: String = "authdog-android-sdk/$SDK_VERSION"
@@ -18,6 +20,10 @@ class AuthdogClient(config: AuthdogClientConfig) {
     val apiKey: String? = config.apiKey
     val timeoutSeconds: Long = config.timeoutSeconds
     val userAgent: String = USER_AGENT
+    internal val httpClient: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(config.timeoutSeconds))
+        .followRedirects(HttpClient.Redirect.NEVER)
+        .build()
 }
 
 fun normalizeBaseUrl(baseUrl: String): String {

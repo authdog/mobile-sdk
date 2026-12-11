@@ -1,4 +1,6 @@
 import { AuthdogError } from "./errors.js";
+import { performSignIn, type Browser, type SignInConfig, type SignInResult } from "./signIn.js";
+import { requestUserInfo, type UserInfo } from "./userinfo.js";
 
 export const SDK_VERSION = "0.1.0";
 export const USER_AGENT = `authdog-expo-sdk/${SDK_VERSION}`;
@@ -21,6 +23,25 @@ export class AuthdogClient {
     this.baseUrl = normalizeBaseUrl(config.baseUrl);
     this.apiKey = config.apiKey;
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT_MS;
+  }
+
+  async getUserInfo(accessToken: string): Promise<UserInfo> {
+    return requestUserInfo({
+      baseUrl: this.baseUrl,
+      accessToken,
+      timeoutMs: this.timeout,
+      userAgent: this.userAgent,
+      secrets: [accessToken, this.apiKey ?? ""],
+    });
+  }
+
+  async signIn(config: SignInConfig, browser?: Browser): Promise<SignInResult> {
+    return performSignIn({
+      ...config,
+      timeoutMs: this.timeout,
+      userAgent: this.userAgent,
+      browser,
+    });
   }
 }
 

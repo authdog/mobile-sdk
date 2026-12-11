@@ -10,3 +10,8 @@ expo/coverage/
 android/.gradle/
 android/build/
 android/.kotlin/
+
+*.log
+.env*
+dist/
+DerivedData/
