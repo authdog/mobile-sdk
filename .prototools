@@ -1,0 +1,8 @@
+moon = "2.6.8"
+node = "24.19.0"
+npm = "11.17.0"
+java = "21.0.2+13"
+
+[settings]
+# Package.swift must not make the shim install an older Swift than the macOS SDK.
+detect-strategy = "only-prototools"

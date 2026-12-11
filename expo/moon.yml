@@ -1,0 +1,53 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: typescript
+layer: library
+stack: frontend
+
+project:
+  title: expo
+  description: Authdog client for Expo and React Native. Published from this directory so the npm package root is the Expo SDK.
+
+toolchains:
+  default:
+    - javascript
+    - node
+
+fileGroups:
+  library:
+    - src/**/*
+    - tests/**/*
+    - package.json
+    - package-lock.json
+    - tsconfig.json
+
+tasks:
+  deps:
+    description: Install npm dependencies from the lockfile.
+    command: npm ci
+    inputs:
+      - package.json
+      - package-lock.json
+    options:
+      cache: false
+      outputStyle: stream
+
+  test:
+    description: Run the Expo client tests.
+    command: npm run test
+    deps:
+      - ~:deps
+    inputs:
+      - group://library
+    options:
+      outputStyle: stream
+
+  typecheck:
+    description: Typecheck the Expo client.
+    command: npm run typecheck
+    deps:
+      - ~:deps
+    inputs:
+      - group://library
+    options:
+      outputStyle: stream

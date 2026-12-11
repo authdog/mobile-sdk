@@ -1,0 +1,26 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: swift
+layer: library
+stack: systems
+
+project:
+  title: ios
+  description: Authdog Swift package for iOS. The manifest stays at the repository root so Swift Package Manager can resolve the git URL.
+
+toolchains:
+  javascript: false
+  node: false
+
+tasks:
+  test:
+    description: Run the Swift package tests with the system Swift toolchain.
+    command: /usr/bin/swift run AuthdogSelfTest
+    inputs:
+      - /Package.swift
+      - Sources/**/*
+      - Tests/**/*
+    options:
+      outputStyle: stream
+      runInCI: false
+      runFromWorkspaceRoot: true

@@ -1,0 +1,20 @@
+$schema: "https://moonrepo.dev/schemas/workspace.json"
+
+defaultProject: expo
+versionConstraint: ">=2.6.8"
+
+# Three publishable clients. None of them is the workspace root:
+# the Swift package manifest has to stay there for Swift Package Manager.
+projects:
+  sources:
+    expo: "expo"
+    ios: "ios"
+    android: "android"
+
+constraints:
+  enforceLayerRelationships: true
+
+vcs:
+  client: git
+  provider: github
+  defaultBranch: main

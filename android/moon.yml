@@ -1,0 +1,26 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: kotlin
+layer: library
+stack: systems
+
+project:
+  title: android
+  description: Authdog client for Android. The JVM library is what CI tests; Android framework APIs arrive with secure session storage.
+
+toolchains:
+  javascript: false
+  node: false
+
+tasks:
+  test:
+    description: Run the Android client unit tests on the JVM.
+    command: ./gradlew test
+    inputs:
+      - src/**/*
+      - build.gradle.kts
+      - settings.gradle.kts
+      - gradle/wrapper/**
+      - gradlew
+    options:
+      outputStyle: stream

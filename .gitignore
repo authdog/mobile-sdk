@@ -1,0 +1,12 @@
+.moon/cache/
+.DS_Store
+
+expo/node_modules/
+expo/coverage/
+
+.build/
+.swiftpm/
+
+android/.gradle/
+android/build/
+android/.kotlin/
