@@ -1,0 +1,59 @@
+---
+title: Development
+description: Build and test the Expo, iOS, and Android clients from source.
+icon: wrench
+---
+
+The repository uses [proto](https://moonrepo.dev/proto) and [moon](https://moonrepo.dev) to pin toolchains and run tasks across all three SDKs.
+
+## Toolchains
+
+Pinned in `.prototools`:
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| `moon` | `2.6.8` | Workspace task runner |
+| `node` | `24.19.0` | Expo client tests and typecheck |
+| `npm` | `11.17.0` | Package manager for `expo/` |
+| `java` | `21.0.2+13` | JDK used by Gradle for `android/` tests |
+| `swift` | System `/usr/bin/swift` | macOS SDK toolchain (`runInCI: false` on Ubuntu) |
+
+## Run tasks
+
+```bash
+proto use
+moon run expo:test
+```
+
+| Task | Description |
+| --- | --- |
+| `moon run expo:deps` | Install npm dependencies in `expo/` from the lockfile |
+| `moon run expo:test` | Run the Expo client Vitest suite |
+| `moon run expo:typecheck` | Typecheck `@authdog/expo` with `tsc --noEmit` |
+| `moon run ios:test` | Run `/usr/bin/swift run AuthdogSelfTest` on macOS |
+| `moon run android:test` | Run the Android JVM JUnit 5 suite via Gradle on JDK 21 |
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `Package.swift` | Root Swift Package Manager manifest for `Authdog` and `AuthdogSelfTest` |
+| `expo/` | `@authdog/expo` TypeScript source (`src/`) and Vitest tests (`tests/`) |
+| `ios/` | Swift sources (`ios/Sources/Authdog`) and self-test target (`ios/Tests/AuthdogSelfTest`) |
+| `android/` | Gradle Kotlin project `com.authdog:authdog-android` (`src/main/kotlin`, `src/test/kotlin`) |
+| `docs/` | This documentation site, built with [OpenMint](https://github.com/dbrrt/openmint) |
+| `.github/workflows/ci.yml` | Runs `moon ci` on pushes to `main` and pull requests |
+| `.github/workflows/docs.yml` | Validates `docs/` with OpenMint and publishes to GitHub Pages |
+
+## These docs
+
+The documentation lives in `docs/` and is built with [OpenMint](https://github.com/dbrrt/openmint).
+
+```bash
+omint dev docs
+omint validate docs
+omint broken-links --check-anchors docs
+omint a11y docs
+```
+
+Pull requests touching `docs/` run `validate`, `broken-links --check-anchors`, and `a11y`. Pushes to `main` build the static site with `--base-path /mobile-sdk` and deploy it to GitHub Pages at `https://authdog.github.io/mobile-sdk/`.

@@ -1,0 +1,60 @@
+---
+title: Authdog Mobile SDK
+description: Authdog clients for Expo, iOS, and Android.
+icon: house
+---
+
+The Authdog Mobile SDK provides native and cross-platform clients for [Authdog](https://www.authdog.com) on **Expo & React Native**, **iOS & macOS**, and **Android**. Every client shares the same design, security rules, and API surface.
+
+<CodeGroup>
+```ts Expo
+import { AuthdogClient } from "@authdog/expo";
+
+const client = new AuthdogClient({
+  baseUrl: "https://api.authdog.com",
+});
+```
+```swift iOS
+import Authdog
+
+let client = try AuthdogClient(baseURL: "https://api.authdog.com")
+```
+```kotlin Android
+import com.authdog.sdk.AuthdogClient
+import com.authdog.sdk.AuthdogClientConfig
+
+val client = AuthdogClient(
+    AuthdogClientConfig(baseUrl = "https://api.authdog.com")
+)
+```
+</CodeGroup>
+
+## Highlights
+
+- **One client shape across platforms** — `baseUrl` / `baseURL`, optional `apiKey`, and a 10-second default timeout. Trailing slashes are stripped and non-`http(s)` origins are rejected up front.
+- **Browser sign-in with PKCE (`S256`)** — `signIn` discovers endpoints from the OIDC issuer, opens the system browser, exchanges the authorization code without a client secret, and verifies the `RS256` ID token against the issuer's JWKS.
+- **Verified user profile** — `getUserInfo(accessToken)` reads the signed-in user from `GET /v1/userinfo` using only the access token as the bearer credential.
+- **Safe by default** — HTTP redirects are blocked so bearer tokens never follow a second hop, secrets are redacted from error messages, and tokens are never logged or silently persisted.
+
+<Columns cols={2}>
+  <Card title="Install" icon="download" href="/install">
+    Add the Expo package, Swift package, or Android Gradle module.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Sign a user in with PKCE and fetch their profile.
+  </Card>
+  <Card title="Sign in with PKCE" icon="key-round" href="/sign-in">
+    OIDC discovery, system browser callbacks, and token verification.
+  </Card>
+  <Card title="Errors & security" icon="shield" href="/errors-and-security">
+    Typed errors, redaction rules, and transport hardening.
+  </Card>
+</Columns>
+
+## Platform overview
+
+| Platform | Package / Target | Minimum runtime | System browser |
+| --- | --- | --- | --- |
+| [Expo & React Native](/expo) | `@authdog/expo` | Node 20+ | `expo-web-browser` or custom callback |
+| [iOS & macOS](/ios) | `Authdog` (SwiftPM) | iOS 15+, macOS 12+, Swift 5.9 | `ASWebAuthenticationSession` or custom closure |
+| [Android](/android) | `com.authdog:authdog-android` | JVM / JDK 21 (tests) | App-supplied suspend callback |

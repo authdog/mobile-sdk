@@ -1,0 +1,112 @@
+---
+title: Expo & React Native
+description: Use @authdog/expo in Expo and React Native apps.
+icon: smartphone
+---
+
+`@authdog/expo` is a pure TypeScript ESM client built on standard Web APIs (`fetch`, `AbortController`, Web Crypto `crypto.subtle`) with zero runtime dependencies and an optional `expo-web-browser` peer for system-browser sign-in.
+
+## Create a client
+
+```ts
+import { AuthdogClient } from "@authdog/expo";
+
+const client = new AuthdogClient({
+  baseUrl: "https://api.authdog.com",
+  apiKey: undefined,
+  timeout: 10_000,
+});
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `baseUrl` | `string` | Required | `http` or `https` Authdog API origin. Trailing `/` is stripped |
+| `apiKey` | `string` | `undefined` | Optional API key (redacted if a transport error message echoes it; never sent on `getUserInfo`) |
+| `timeout` | `number` | `10000` | Request timeout in milliseconds |
+
+The constructed client exposes `client.baseUrl`, `client.apiKey`, `client.timeout`, and `client.userAgent` (`authdog-expo-sdk/0.1.0`).
+
+## Browser sign-in
+
+By default, `client.signIn(config)` dynamically imports `expo-web-browser` and calls `openAuthSessionAsync(authorizeUrl, redirectUri)`:
+
+- If `result.type` is `"success"` with a callback URL, the SDK validates `state`, exchanges the authorization code with PKCE `S256`, and verifies the ID token.
+- If `result.type` is `"cancel"` or `"dismiss"`, `signIn` resolves to `{ status: "cancelled" }`.
+
+```ts
+const result = await client.signIn({
+  issuer: "https://id.authdog.com",
+  clientId: "client_123",
+  redirectUri: "myapp://auth/callback",
+  scopes: "openid email profile",
+});
+
+if (result.status === "success") {
+  console.log(result.session.accessToken);
+}
+```
+
+### Custom browser driver
+
+In bare React Native apps or tests without `expo-web-browser`, pass a `Browser` function as the second argument:
+
+```ts
+import type { Browser } from "@authdog/expo";
+
+const customBrowser: Browser = async (authorizeUrl, redirectUri) => {
+  // Open your in-app browser and resolve with the full callback URL, or null on cancel
+  return await openInAppAuth(authorizeUrl, redirectUri);
+};
+
+const result = await client.signIn(
+  {
+    issuer: "https://id.authdog.com",
+    clientId: "client_123",
+    redirectUri: "myapp://auth/callback",
+  },
+  customBrowser,
+);
+```
+
+## Fetch user info
+
+```ts
+import { APIError, AuthenticationError } from "@authdog/expo";
+
+try {
+  const profile = await client.getUserInfo(accessToken);
+  console.log(profile.user.id, profile.session.remainingSeconds);
+} catch (error) {
+  if (error instanceof AuthenticationError) {
+    // 401: invalid or expired access token
+  } else if (error instanceof APIError) {
+    console.error(error.message, error.statusCode);
+  }
+}
+```
+
+## Package exports
+
+```ts
+import {
+  AuthdogClient,
+  AuthdogError,
+  AuthenticationError,
+  APIError,
+  SDK_VERSION,
+  USER_AGENT,
+  type AuthdogClientConfig,
+  type Browser,
+  type SignInConfig,
+  type SignInResult,
+  type SignInSession,
+  type UserInfo,
+  type UserInfoMeta,
+  type UserInfoSession,
+  type UserInfoUser,
+  type UserName,
+  type UserEmail,
+  type UserPhoto,
+  type UserVerification,
+} from "@authdog/expo";
+```

@@ -1,0 +1,82 @@
+---
+title: Android
+description: Use com.authdog:authdog-android with Kotlin coroutines.
+icon: cpu
+---
+
+`com.authdog:authdog-android` (`package com.authdog.sdk`) is a Kotlin library with zero third-party runtime dependencies. Its HTTP, JSON, PKCE, and `RS256` signature verification run on standard JVM APIs so unit tests execute directly on a JDK without an Android emulator.
+
+## Create a client
+
+```kotlin
+import com.authdog.sdk.AuthdogClient
+import com.authdog.sdk.AuthdogClientConfig
+
+val client = AuthdogClient(
+    AuthdogClientConfig(
+        baseUrl = "https://api.authdog.com",
+        apiKey = null,
+        timeoutSeconds = 10,
+    )
+)
+```
+
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `baseUrl` | `String` | Required | `http` or `https` Authdog API origin. Trailing `/` is stripped |
+| `apiKey` | `String?` | `null` | Optional API key (redacted from network error strings; never sent on `getUserInfo`) |
+| `timeoutSeconds` | `Long` | `10` | Connect and request timeout in seconds |
+
+Invalid `baseUrl` values throw `InvalidConfigurationError`. The internal `HttpClient` sets `HttpClient.Redirect.NEVER`.
+
+## Browser sign-in
+
+`AuthdogClient.signIn` is a `suspend` extension function that delegates browser presentation to a callback supplied by your Android app (such as Chrome Custom Tabs paired with an intent filter on your redirect scheme):
+
+```kotlin
+import com.authdog.sdk.SignInConfig
+import com.authdog.sdk.SignInResult
+import com.authdog.sdk.signIn
+
+val result = client.signIn(
+    config = SignInConfig(
+        issuer = "https://id.authdog.com",
+        clientId = "client_123",
+        redirectUri = "myapp://auth/callback",
+        scopes = "openid email profile",
+    ),
+    browser = { authorizeUrl, redirectUri ->
+        // Launch Custom Tabs with authorizeUrl and suspend until the redirect Intent arrives.
+        // Return the full callback URI string, or null if the user dismissed the browser.
+        launchCustomTab(authorizeUrl, redirectUri)
+    },
+)
+
+when (result) {
+    is SignInResult.Success -> {
+        val accessToken = result.session.accessToken
+    }
+    is SignInResult.Cancelled -> {
+        // User dismissed the browser
+    }
+}
+```
+
+## Fetch user info
+
+`AuthdogClient.getUserInfo` is a `suspend` extension function that runs blocking network I/O on a dedicated daemon worker thread so calling coroutines are not blocked:
+
+```kotlin
+import com.authdog.sdk.APIError
+import com.authdog.sdk.AuthenticationError
+import com.authdog.sdk.getUserInfo
+
+try {
+    val info = client.getUserInfo(accessToken)
+    println("${info.user.displayName} (${info.session.remainingSeconds}s left)")
+} catch (error: AuthenticationError) {
+    // 401: Unauthorized - invalid or expired token
+} catch (error: APIError) {
+    println("${error.message} (status=${error.statusCode})")
+}
+```

@@ -197,7 +197,11 @@ private suspend fun AuthdogClient.exchangeCode(
     )
 }
 
-private suspend fun AuthdogClient.send(
+internal suspend fun AuthdogClient.discoverTokenEndpoint(issuer: String): String {
+    return loadDiscovery(normalizeIssuer(issuer)).tokenEndpoint
+}
+
+internal suspend fun AuthdogClient.send(
     url: String,
     method: String,
     body: String?,

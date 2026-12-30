@@ -13,6 +13,7 @@ data class AuthdogClientConfig(
     val baseUrl: String,
     val apiKey: String? = null,
     val timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS,
+    val sessionStore: SessionStore? = null,
 )
 
 class AuthdogClient(config: AuthdogClientConfig) {
@@ -20,6 +21,7 @@ class AuthdogClient(config: AuthdogClientConfig) {
     val apiKey: String? = config.apiKey
     val timeoutSeconds: Long = config.timeoutSeconds
     val userAgent: String = USER_AGENT
+    val sessionStore: SessionStore? = config.sessionStore
     internal val httpClient: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(config.timeoutSeconds))
         .followRedirects(HttpClient.Redirect.NEVER)

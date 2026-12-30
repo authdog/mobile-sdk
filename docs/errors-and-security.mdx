@@ -1,0 +1,47 @@
+---
+title: Errors & security
+description: Error types, HTTP failure mapping, and transport security guarantees.
+icon: shield
+---
+
+Authentication failures, configuration mistakes, and transport or server errors are represented as distinct types so your app can decide whether to prompt for sign-in again or retry later.
+
+## Error types by platform
+
+| Category | Expo (`@authdog/expo`) | iOS (`Authdog`) | Android (`com.authdog.sdk`) |
+| --- | --- | --- | --- |
+| Base type | `AuthdogError` | `AuthdogError` (`enum`) | `AuthdogError` (`open class`) |
+| Bad client or sign-in config | `AuthdogError` | `.invalidConfiguration(String)` | `InvalidConfigurationError` |
+| Sign-in failure or `401` token | `AuthenticationError` | `.authenticationFailed(String)` | `AuthenticationError` |
+| Network, status, or parse failure | `APIError` (`statusCode?: number`) | `.apiError(String)` | `APIError` (`statusCode: Int?`) |
+
+## Common error messages
+
+| Operation | Condition | Category | Message |
+| --- | --- | --- | --- |
+| Client init | Empty `baseUrl` | Configuration | `base URL is required` |
+| Client init | Non-`http(s)` URL or missing host | Configuration | `base URL must be http or https` |
+| `signIn` | `clientSecret` supplied | Configuration | `client secret is not allowed` |
+| `signIn` | Empty `issuer`, `clientId`, or `redirectUri` | Configuration | `issuer is required`, `client id is required`, `redirect URI is required` |
+| `signIn` | Discovery document missing or mismatched | Authentication | `discovery failed` |
+| `signIn` | Callback origin/path differs from `redirectUri` | Authentication | `redirect URI mismatch` |
+| `signIn` | Callback `state` differs | Authentication | `state mismatch` |
+| `signIn` | Token endpoint failure without OAuth code | Authentication | `token exchange failed` |
+| `signIn` | Signature, `iss`, `aud`, `nonce`, or `exp` invalid | Authentication | `invalid ID token` or `invalid access token` |
+| `getUserInfo` | HTTP `401` | Authentication | `Unauthorized - invalid or expired token` |
+| `getUserInfo` | Known server error body | API | `GraphQL query failed` or `Failed to fetch user info` |
+| `getUserInfo` | Other non-`200` HTTP status | API | `HTTP error <status>` (with `statusCode` on Expo and Android) |
+| `getUserInfo` | Non-JSON or schema mismatch on `200` | API | `Failed to parse response: invalid profile` |
+| `getUserInfo` | Dropped connection or timeout | API | `Request failed: <redacted reason>` |
+
+## Security guarantees
+
+<Warning>
+  The SDK does not persist tokens automatically. Store tokens only in platform secure storage (such as iOS Keychain, Android Keystore, or `expo-secure-store`), and never log an API key, authorization code, or access token.
+</Warning>
+
+- **No redirect token leakage** — Every client disables automatic HTTP redirects (`redirect: "manual"` on Expo, `RedirectStopper` on iOS `URLSession`, and `HttpClient.Redirect.NEVER` on Android) so an `Authorization: Bearer` header is never forwarded to another origin.
+- **No cookies or HTTP cache** — Requests omit credentials/cookies and bypass local HTTP caches (`cache: "no-store"` / `.reloadIgnoringLocalCacheData` with `URLSessionConfiguration.ephemeral`).
+- **Secret redaction in errors** — If an underlying network exception echoes the `accessToken` or `apiKey`, `getUserInfo` replaces every occurrence with `[redacted]` before throwing `APIError`.
+- **Clean `User-Agent`** — Outgoing requests identify only the SDK name and version (`authdog-expo-sdk/0.1.0`, `authdog-ios-sdk/0.1.0`, `authdog-android-sdk/0.1.0`) and never carry keys, codes, or tokens.
+- **No client secret on device** — Passing a `clientSecret` to `signIn` is rejected before any network call can occur.

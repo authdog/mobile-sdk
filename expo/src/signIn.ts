@@ -201,6 +201,15 @@ function providerMessage(code: string, description: string | null): string {
   return code;
 }
 
+export async function discoverTokenEndpoint(
+  issuer: string,
+  timeoutMs: number,
+  userAgent: string,
+): Promise<string> {
+  const discovery = await loadDiscovery(normalizeIssuer(issuer), timeoutMs, userAgent);
+  return discovery.tokenEndpoint;
+}
+
 async function loadDiscovery(issuer: string, timeoutMs: number, userAgent: string): Promise<Discovery> {
   const cached = discoveryCache.get(issuer);
   if (cached) {

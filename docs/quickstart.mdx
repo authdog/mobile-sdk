@@ -1,0 +1,125 @@
+---
+title: Quickstart
+description: Configure the client, sign in with PKCE, and load the signed-in user.
+icon: rocket
+---
+
+<Steps>
+  <Step title="Register a redirect URI">
+    In the [Authdog Console](https://console.authdog.com), configure a mobile or public OIDC client with your app's custom scheme or universal link redirect URI (for example `myapp://auth/callback`). Do not create or embed a client secret.
+  </Step>
+
+  <Step title="Create an AuthdogClient">
+    Point the client at your Authdog API origin. A trailing slash is trimmed automatically, and the default request timeout is 10 seconds.
+
+    <CodeGroup>
+    ```ts Expo
+    import { AuthdogClient } from "@authdog/expo";
+
+    const client = new AuthdogClient({
+      baseUrl: "https://api.authdog.com",
+    });
+    ```
+    ```swift iOS
+    import Authdog
+
+    let client = try AuthdogClient(baseURL: "https://api.authdog.com")
+    ```
+    ```kotlin Android
+    import com.authdog.sdk.AuthdogClient
+    import com.authdog.sdk.AuthdogClientConfig
+
+    val client = AuthdogClient(
+        AuthdogClientConfig(baseUrl = "https://api.authdog.com")
+    )
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Sign in with the system browser">
+    Call `signIn` with your OIDC `issuer`, `clientId`, and `redirectUri` (`redirectURI` on iOS). The SDK generates a PKCE `S256` challenge, opens the authorization URL, exchanges the code, and verifies the ID token.
+
+    <CodeGroup>
+    ```ts Expo
+    const result = await client.signIn({
+      issuer: "https://id.authdog.com",
+      clientId: "client_123",
+      redirectUri: "myapp://auth/callback",
+    });
+
+    if (result.status === "cancelled") {
+      return;
+    }
+
+    const { accessToken, idToken, refreshToken, expiresIn } = result.session;
+    ```
+    ```swift iOS
+    let result = try await client.signIn(
+        SignInConfiguration(
+            issuer: "https://id.authdog.com",
+            clientId: "client_123",
+            redirectURI: "myapp://auth/callback"
+        )
+    )
+
+    guard case .success(let session) = result else {
+        return // User cancelled
+    }
+
+    let accessToken = session.accessToken
+    ```
+    ```kotlin Android
+    import com.authdog.sdk.SignInConfig
+    import com.authdog.sdk.SignInResult
+    import com.authdog.sdk.signIn
+
+    val result = client.signIn(
+        SignInConfig(
+            issuer = "https://id.authdog.com",
+            clientId = "client_123",
+            redirectUri = "myapp://auth/callback",
+        ),
+    ) { authorizeUrl, redirectUri ->
+        openCustomTabAndAwaitRedirect(authorizeUrl, redirectUri)
+    }
+
+    val session = when (result) {
+        is SignInResult.Cancelled -> return
+        is SignInResult.Success -> result.session
+    }
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Read the signed-in user">
+    Pass `accessToken` to `getUserInfo` to fetch the user profile from `GET /v1/userinfo`.
+
+    <CodeGroup>
+    ```ts Expo
+    const info = await client.getUserInfo(accessToken);
+    console.log(info.user.displayName, info.user.emails[0]?.value);
+    ```
+    ```swift iOS
+    let info = try await client.getUserInfo(accessToken: accessToken)
+    print(info.user.displayName, info.user.emails.first?.value ?? "")
+    ```
+    ```kotlin Android
+    import com.authdog.sdk.getUserInfo
+
+    val info = client.getUserInfo(session.accessToken)
+    println("${info.user.displayName} ${info.user.emails.firstOrNull()?.value}")
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Sign in with PKCE" icon="key-round" href="/sign-in">
+    Understand discovery, scopes, callback validation, and JWKS verification.
+  </Card>
+  <Card title="User profile" icon="user" href="/userinfo">
+    Inspect every field returned on `UserInfo`.
+  </Card>
+</Columns>

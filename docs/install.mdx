@@ -1,0 +1,91 @@
+---
+title: Install
+description: Add the Authdog Mobile SDK to an Expo, iOS, or Android project.
+icon: download
+---
+
+<Info>
+  These packages are not published to a public registry yet. Install them from a Git URL or a local checkout of [`authdog/mobile-sdk`](https://github.com/authdog/mobile-sdk).
+</Info>
+
+## Requirements
+
+| Platform | Requirement |
+| --- | --- |
+| Expo & React Native | Node 20 or newer; optional `expo-web-browser` `>=13.0.0` for browser sign-in |
+| iOS & macOS | Swift 5.9+, iOS 15+ or macOS 12+ |
+| Android | Gradle project (`com.authdog:authdog-android`); JDK 21 to run unit tests |
+
+## Expo & React Native
+
+Point your `package.json` at the `expo/` directory of a local checkout:
+
+```json package.json
+{
+  "dependencies": {
+    "@authdog/expo": "file:../mobile-sdk/expo"
+  }
+}
+```
+
+If you call `client.signIn(...)` without supplying your own browser function, install `expo-web-browser`:
+
+```bash
+npx expo install expo-web-browser
+```
+
+## iOS & macOS (Swift Package Manager)
+
+`Package.swift` lives at the root of the repository so Swift Package Manager can resolve the Git URL directly.
+
+<Tabs>
+  <Tab title="Git repository">
+    ```swift Package.swift
+    dependencies: [
+        .package(url: "https://github.com/authdog/mobile-sdk.git", branch: "main"),
+    ],
+    targets: [
+        .target(
+            name: "YourApp",
+            dependencies: [
+                .product(name: "Authdog", package: "mobile-sdk"),
+            ]
+        ),
+    ]
+    ```
+  </Tab>
+  <Tab title="Local checkout">
+    ```swift Package.swift
+    dependencies: [
+        .package(path: "../mobile-sdk"),
+    ],
+    targets: [
+        .target(
+            name: "YourApp",
+            dependencies: [
+                .product(name: "Authdog", package: "mobile-sdk"),
+            ]
+        ),
+    ]
+    ```
+  </Tab>
+</Tabs>
+
+In Xcode, you can also open **File → Add Package Dependencies…** and enter `https://github.com/authdog/mobile-sdk.git`.
+
+## Android (Gradle)
+
+Include the `android/` directory as a Gradle subproject or composite build in `settings.gradle.kts`, then depend on `com.authdog:authdog-android`:
+
+<CodeGroup>
+```kotlin settings.gradle.kts
+includeBuild("../mobile-sdk/android")
+```
+```kotlin app/build.gradle.kts
+dependencies {
+    implementation("com.authdog:authdog-android")
+}
+```
+</CodeGroup>
+
+To build and verify the SDK from source, see [Development](/development).

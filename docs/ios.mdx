@@ -1,0 +1,79 @@
+---
+title: iOS & macOS
+description: Use the Authdog Swift package on iOS 15+ and macOS 12+.
+icon: tablet-smartphone
+---
+
+The `Authdog` Swift package targets **iOS 15+** and **macOS 12+** with Swift 5.9 concurrency (`async`/`await` and `Sendable` types). It uses `Foundation`, `AuthenticationServices`, `CryptoKit`, and `Security` with no external dependencies.
+
+## Create a client
+
+```swift
+import Authdog
+
+let client = try AuthdogClient(
+    baseURL: "https://api.authdog.com",
+    apiKey: nil,
+    timeout: 10
+)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `baseURL` | `String` | Required | `http` or `https` Authdog API origin. Trailing `/` is stripped |
+| `apiKey` | `String?` | `nil` | Optional API key (redacted from network error strings; never sent on `getUserInfo`) |
+| `timeout` | `TimeInterval` | `10` | Request timeout in seconds |
+| `session` | `URLSession?` | Ephemeral session | Custom `URLSession` for testing. The default session disables cookies, caching, and HTTP redirects |
+
+Invalid `baseURL` values throw `AuthdogError.invalidConfiguration`.
+
+## Browser sign-in
+
+On iOS and macOS, `client.signIn(_:)` opens `ASWebAuthenticationSession` using the URL scheme of `redirectURI` and attaches to the active key window automatically:
+
+```swift
+let config = SignInConfiguration(
+    issuer: "https://id.authdog.com",
+    clientId: "client_123",
+    redirectURI: "myapp://auth/callback",
+    scopes: "openid email profile"
+)
+
+let result = try await client.signIn(config)
+
+switch result {
+case .success(let session):
+    print(session.accessToken)
+case .cancelled:
+    // ASWebAuthenticationSessionError.canceledLogin
+    break
+}
+```
+
+### Custom browser closure
+
+You can pass a `@Sendable (URL, String) async -> URL?` closure to drive sign-in with your own presentation anchor or test harness:
+
+```swift
+let result = try await client.signIn(config) { authorizeURL, redirectURI in
+    await customAuthPresenter(authorizeURL, redirectURI)
+}
+```
+
+Return `nil` from the closure when the user cancels.
+
+## Fetch user info
+
+```swift
+do {
+    let info = try await client.getUserInfo(accessToken: session.accessToken)
+    print(info.user.displayName)
+} catch AuthdogError.authenticationFailed(let message) {
+    // 401: Unauthorized - invalid or expired token
+    print(message)
+} catch AuthdogError.apiError(let message) {
+    print(message)
+}
+```
+
+Open-ended JSON objects on `info.user.phoneNumbers` and `info.user.addresses` are typed as `[[String: JsonValue]]`, where `JsonValue` is a `Sendable` enum covering `.null`, `.bool`, `.number`, `.string`, `.array`, and `.object`.

@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://authdog.github.io/mobile-sdk/">Docs</a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#build-from-source">Build from source</a> ·

@@ -7,18 +7,21 @@ public struct AuthdogClient: Sendable {
     public let baseURL: String
     public let apiKey: String?
     public let timeout: TimeInterval
+    public let sessionStore: any SessionStore
     let session: URLSession
 
     public init(
         baseURL: String,
         apiKey: String? = nil,
         timeout: TimeInterval = 10,
-        session: URLSession? = nil
+        session: URLSession? = nil,
+        sessionStore: (any SessionStore)? = nil
     ) throws {
         self.baseURL = try Self.normalizeBaseURL(baseURL)
         self.apiKey = apiKey
         self.timeout = timeout
         self.session = session ?? Self.defaultSession()
+        self.sessionStore = sessionStore ?? KeychainSessionStore()
     }
 
     private static func defaultSession() -> URLSession {

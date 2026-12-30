@@ -1,0 +1,105 @@
+---
+title: Sign in with PKCE
+description: OIDC Authorization Code flow with PKCE S256, callback validation, and JWKS verification.
+icon: key-round
+---
+
+`signIn` implements the OpenID Connect **Authorization Code Flow with PKCE (`S256`)** for public mobile clients across Expo, iOS, and Android.
+
+```mermaid Sign-in flow
+sequenceDiagram
+  participant App as Mobile App
+  participant Issuer as OIDC Issuer
+  participant Browser as System Browser
+
+  App->>Issuer: GET /.well-known/openid-configuration
+  Issuer-->>App: authorization_endpoint, token_endpoint, jwks_uri
+  App->>Browser: Open authorization_endpoint (code_challenge S256, state, nonce)
+  Browser-->>App: Redirect to redirect_uri?code=…&state=…
+  App->>Issuer: POST token_endpoint (code + code_verifier)
+  Issuer-->>App: access_token, id_token, refresh_token, expires_in
+  App->>Issuer: GET jwks_uri
+  Issuer-->>App: RSA public keys
+  App->>App: Verify RS256 ID token & access token audience
+```
+
+## Public clients only
+
+Mobile binaries cannot keep a client secret confidential. If `clientSecret` is provided on `SignInConfig` or `SignInConfiguration`, every SDK throws a configuration error **before** making any network request (`"client secret is not allowed"`).
+
+## Configuration
+
+| Field | Default | Rules |
+| --- | --- | --- |
+| `issuer` | Required | `http` or `https` URL. Trailing `/` is stripped before discovery |
+| `clientId` | Required | Non-empty OIDC client identifier |
+| `redirectUri` / `redirectURI` | Required | Non-empty redirect URI registered for the client |
+| `scopes` | `"openid email profile"` | Space-delimited OAuth 2.0 scopes. Blank strings fall back to `"openid email profile"` |
+| `clientSecret` | `undefined` / `nil` / `null` | Must remain unset; setting any value throws immediately |
+
+## Step-by-step verification
+
+1. **PKCE & anti-CSRF generation** — Each attempt generates fresh 32-byte cryptographically random URL-safe base64 values for `verifier`, `state`, and `nonce`, and computes `challenge = BASE64URL(SHA256(verifier))`.
+2. **OIDC discovery** — Reads `<issuer>/.well-known/openid-configuration` and checks that the document's `issuer` matches the normalized `issuer` string exactly and that `authorization_endpoint`, `token_endpoint`, and `jwks_uri` are `http(s)` URLs. Valid discovery documents are cached in memory per issuer.
+3. **Callback validation** — When the browser returns a URL:
+   - Returning `null` / `nil` resolves cleanly as `cancelled` without throwing or keeping state.
+   - Scheme, host, and path must match `redirectUri` (`"redirect URI mismatch"` otherwise).
+   - Query `state` must match the generated `state` (`"state mismatch"` otherwise).
+   - OAuth `error` parameters throw an authentication error with `<code>` or `<code>: <error_description>` (when `error_description` is single-line and at most 200 characters).
+4. **Code exchange** — Sends `grant_type=authorization_code`, `client_id`, `code`, `redirect_uri`, and `code_verifier` as `application/x-www-form-urlencoded` to `token_endpoint`.
+5. **Token verification** — Fetches and caches `jwks_uri`, verifies the ID token's `RS256` signature against the matching RSA key (`kid`, or the sole RSA key when `kid` is absent), checks `iss`, `aud`, `nonce`, and `exp` (allowing up to 60 seconds of clock skew), and verifies that the JWT `access_token` `aud` claim includes `clientId`.
+
+## Handling the result
+
+<CodeGroup>
+```ts Expo
+const result = await client.signIn({
+  issuer: "https://id.authdog.com",
+  clientId: "client_123",
+  redirectUri: "myapp://auth/callback",
+});
+
+if (result.status === "cancelled") {
+  // Person closed the browser; next call uses a fresh state and verifier
+} else {
+  const { accessToken, idToken, refreshToken, expiresIn } = result.session;
+}
+```
+```swift iOS
+let result = try await client.signIn(
+    SignInConfiguration(
+        issuer: "https://id.authdog.com",
+        clientId: "client_123",
+        redirectURI: "myapp://auth/callback"
+    )
+)
+
+switch result {
+case .cancelled:
+    break
+case .success(let session):
+    // session.accessToken, session.idToken, session.refreshToken, session.expiresIn
+    print(session.expiresIn ?? 0)
+}
+```
+```kotlin Android
+when (
+    val result = client.signIn(
+        SignInConfig(
+            issuer = "https://id.authdog.com",
+            clientId = "client_123",
+            redirectUri = "myapp://auth/callback",
+        ),
+        browser = ::openBrowser,
+    )
+) {
+    is SignInResult.Cancelled -> Unit
+    is SignInResult.Success -> {
+        val session = result.session
+        println(session.expiresIn)
+    }
+}
+```
+</CodeGroup>
+
+`refreshToken` and `expiresIn` are nullable (`null` / `nil`) because an OIDC provider may omit `refresh_token` or `expires_in` from the token response.

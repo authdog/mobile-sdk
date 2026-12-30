@@ -194,7 +194,11 @@ extension AuthdogClient {
         )
     }
 
-    private func send(url: String, method: String, body: String?, failure: String) async throws -> (Int, String) {
+    func discoverTokenEndpoint(_ issuer: String) async throws -> String {
+        try await loadDiscovery(try normalizeIssuer(issuer)).tokenEndpoint
+    }
+
+    func send(url: String, method: String, body: String?, failure: String) async throws -> (Int, String) {
         guard let target = URL(string: url) else {
             throw AuthdogError.authenticationFailed(failure)
         }

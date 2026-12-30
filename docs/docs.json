@@ -1,0 +1,53 @@
+{
+  "$schema": "https://dbrrt.github.io/openmint/docs.json",
+  "name": "Authdog Mobile SDK",
+  "description": "Authdog clients for Expo, iOS, and Android.",
+  "theme": "aspen",
+  "version": 2,
+  "colors": {
+    "primary": "#0657F1",
+    "light": "#6EA8FE"
+  },
+  "icons": { "library": "lucide" },
+  "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg" },
+  "favicon": "/favicon.svg",
+  "seo": {
+    "metatags": { "canonical": "https://authdog.github.io/mobile-sdk" }
+  },
+  "navbar": {
+    "links": [
+      { "label": "Console", "href": "https://console.authdog.com" },
+      { "type": "github", "href": "https://github.com/authdog/mobile-sdk" }
+    ]
+  },
+  "footer": {
+    "socials": { "github": "https://github.com/authdog/mobile-sdk" }
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting started",
+        "icon": "rocket",
+        "pages": ["index", "install", "quickstart"]
+      },
+      {
+        "group": "Platforms",
+        "icon": "smartphone",
+        "pages": ["expo", "ios", "android"]
+      },
+      {
+        "group": "Guides",
+        "icon": "book-open",
+        "pages": ["sign-in", "userinfo", "errors-and-security"]
+      },
+      {
+        "group": "Reference",
+        "icon": "terminal",
+        "pages": ["api-reference", "development"]
+      }
+    ]
+  },
+  "contextual": {
+    "options": ["copy", "view"]
+  }
+}

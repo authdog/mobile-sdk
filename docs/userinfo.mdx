@@ -1,0 +1,129 @@
+---
+title: User profile
+description: Read the signed-in person from GET /v1/userinfo.
+icon: user
+---
+
+`getUserInfo(accessToken)` fetches the authenticated user's profile and active session window from `GET <baseUrl>/v1/userinfo`.
+
+<CodeGroup>
+```ts Expo
+const info = await client.getUserInfo(accessToken);
+```
+```swift iOS
+let info = try await client.getUserInfo(accessToken: accessToken)
+```
+```kotlin Android
+val info = client.getUserInfo(accessToken)
+```
+</CodeGroup>
+
+## Request behavior
+
+- Sends `Authorization: Bearer <accessToken>`, `Accept: application/json`, and the platform `User-Agent`.
+- Even if `AuthdogClient` was initialized with an `apiKey`, **the API key is never sent** on `getUserInfo`.
+- HTTP redirects, cookies, and response caching are disabled.
+- Every field in the JSON payload is strictly validated against the expected schema. Malformed JSON or missing required fields throw an API error with `"Failed to parse response: invalid profile"`.
+
+## Response structure
+
+`UserInfo` contains three top-level objects: `meta`, `session`, and `user`.
+
+```json Example response
+{
+  "meta": {
+    "code": 200,
+    "message": "OK"
+  },
+  "session": {
+    "remainingSeconds": 3600
+  },
+  "user": {
+    "id": "usr_01J...",
+    "externalId": "ext_01J...",
+    "userName": "ada@example.com",
+    "displayName": "Ada Lovelace",
+    "nickName": "Ada",
+    "profileUrl": null,
+    "title": null,
+    "userType": null,
+    "preferredLanguage": "en",
+    "locale": "en-US",
+    "timezone": "Europe/London",
+    "active": true,
+    "names": {
+      "id": "nam_01J...",
+      "formatted": "Ada Lovelace",
+      "familyName": "Lovelace",
+      "givenName": "Ada",
+      "middleName": null,
+      "honorificPrefix": null,
+      "honorificSuffix": null
+    },
+    "photos": [
+      {
+        "id": "pho_01J...",
+        "value": "https://cdn.example.com/ada.png",
+        "type": "photo"
+      }
+    ],
+    "phoneNumbers": [],
+    "addresses": [],
+    "emails": [
+      {
+        "id": "eml_01J...",
+        "value": "ada@example.com",
+        "type": "work"
+      }
+    ],
+    "verifications": [
+      {
+        "id": "ver_01J...",
+        "email": "ada@example.com",
+        "verified": true,
+        "createdAt": "2026-01-15T10:00:00Z",
+        "updatedAt": "2026-01-15T10:05:00Z"
+      }
+    ],
+    "provider": "authdog",
+    "createdAt": "2026-01-15T10:00:00Z",
+    "updatedAt": "2026-01-15T10:05:00Z",
+    "environmentId": "env_01J..."
+  }
+}
+```
+
+### `UserInfoMeta` and `UserInfoSession`
+
+| Path | Type | Description |
+| --- | --- | --- |
+| `meta.code` | `number` / `Int` | Status code in the response envelope |
+| `meta.message` | `string` / `String` | Status message |
+| `session.remainingSeconds` | `number` / `Int` | Seconds remaining in the session |
+
+### `UserInfoUser`
+
+| Field | Nullable | Type |
+| --- | --- | --- |
+| `id` | No | `string` / `String` |
+| `externalId` | No | `string` / `String` |
+| `userName` | No | `string` / `String` |
+| `displayName` | No | `string` / `String` |
+| `nickName` | Yes | `string \| null` / `String?` |
+| `profileUrl` | Yes | `string \| null` / `String?` |
+| `title` | Yes | `string \| null` / `String?` |
+| `userType` | Yes | `string \| null` / `String?` |
+| `preferredLanguage` | Yes | `string \| null` / `String?` |
+| `locale` | No | `string` / `String` |
+| `timezone` | Yes | `string \| null` / `String?` |
+| `active` | No | `boolean` / `Bool` / `Boolean` |
+| `names` | No | `UserName` (`id`, `familyName`, `givenName`, optional `formatted`, `middleName`, `honorificPrefix`, `honorificSuffix`) |
+| `photos` | No | Array of `UserPhoto` (`id`, `value`, optional `type`) |
+| `phoneNumbers` | No | Array of JSON objects (`Record<string, unknown>[]` / `[[String: JsonValue]]` / `List<Map<String, Any?>>`) |
+| `addresses` | No | Array of JSON objects (`Record<string, unknown>[]` / `[[String: JsonValue]]` / `List<Map<String, Any?>>`) |
+| `emails` | No | Array of `UserEmail` (`id`, `value`, optional `type`) |
+| `verifications` | No | Array of `UserVerification` (`id`, `email`, `verified`, `createdAt`, `updatedAt`) |
+| `provider` | No | `string` / `String` |
+| `createdAt` | No | `string` / `String` |
+| `updatedAt` | No | `string` / `String` |
+| `environmentId` | No | `string` / `String` |

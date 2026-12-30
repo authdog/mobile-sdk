@@ -1,0 +1,172 @@
+---
+title: Client reference
+description: Methods, configuration types, and constants across Expo, iOS, and Android.
+icon: code
+---
+
+## `AuthdogClient`
+
+<Tabs>
+  <Tab title="Expo">
+    ```ts
+    class AuthdogClient {
+      readonly baseUrl: string;
+      readonly apiKey?: string;
+      readonly timeout: number;
+      readonly userAgent: string;
+
+      constructor(config: AuthdogClientConfig);
+      getUserInfo(accessToken: string): Promise<UserInfo>;
+      signIn(config: SignInConfig, browser?: Browser): Promise<SignInResult>;
+    }
+    ```
+
+    **Constants:** `SDK_VERSION = "0.1.0"`, `USER_AGENT = "authdog-expo-sdk/0.1.0"`.
+  </Tab>
+  <Tab title="iOS">
+    ```swift
+    public struct AuthdogClient: Sendable {
+        public static let version = "0.1.0"
+        public static let userAgent = "authdog-ios-sdk/0.1.0"
+
+        public let baseURL: String
+        public let apiKey: String?
+        public let timeout: TimeInterval
+
+        public init(
+            baseURL: String,
+            apiKey: String? = nil,
+            timeout: TimeInterval = 10,
+            session: URLSession? = nil
+        ) throws
+
+        public func getUserInfo(accessToken: String) async throws -> UserInfo
+
+        public func signIn(
+            _ configuration: SignInConfiguration,
+            browser: (@Sendable (URL, String) async -> URL?)? = nil
+        ) async throws -> SignInResult
+    }
+    ```
+  </Tab>
+  <Tab title="Android">
+    ```kotlin
+    const val SDK_VERSION: String = "0.1.0"
+    const val USER_AGENT: String = "authdog-android-sdk/0.1.0"
+
+    data class AuthdogClientConfig(
+        val baseUrl: String,
+        val apiKey: String? = null,
+        val timeoutSeconds: Long = 10,
+    )
+
+    class AuthdogClient(config: AuthdogClientConfig) {
+        val baseUrl: String
+        val apiKey: String?
+        val timeoutSeconds: Long
+        val userAgent: String
+    }
+
+    suspend fun AuthdogClient.getUserInfo(accessToken: String): UserInfo
+
+    suspend fun AuthdogClient.signIn(
+        config: SignInConfig,
+        browser: suspend (String, String) -> String?,
+    ): SignInResult
+    ```
+  </Tab>
+</Tabs>
+
+## Sign-in types
+
+<Tabs>
+  <Tab title="Expo">
+    ```ts
+    interface SignInConfig {
+      issuer: string;
+      clientId: string;
+      redirectUri: string;
+      scopes?: string;
+      clientSecret?: string;
+    }
+
+    interface SignInSession {
+      accessToken: string;
+      idToken: string;
+      refreshToken: string | null;
+      expiresIn: number | null;
+    }
+
+    type SignInResult =
+      | { status: "success"; session: SignInSession }
+      | { status: "cancelled" };
+
+    type Browser = (authorizeUrl: string, redirectUri: string) => Promise<string | null>;
+    ```
+  </Tab>
+  <Tab title="iOS">
+    ```swift
+    public struct SignInConfiguration: Equatable, Sendable {
+        public var issuer: String
+        public var clientId: String
+        public var redirectURI: String
+        public var scopes: String
+        public var clientSecret: String?
+
+        public init(
+            issuer: String,
+            clientId: String,
+            redirectURI: String,
+            scopes: String = "openid email profile",
+            clientSecret: String? = nil
+        )
+    }
+
+    public struct SignInSession: Equatable, Sendable {
+        public let accessToken: String
+        public let idToken: String
+        public let refreshToken: String?
+        public let expiresIn: Int?
+    }
+
+    public enum SignInResult: Equatable, Sendable {
+        case success(SignInSession)
+        case cancelled
+    }
+    ```
+  </Tab>
+  <Tab title="Android">
+    ```kotlin
+    data class SignInConfig(
+        val issuer: String,
+        val clientId: String,
+        val redirectUri: String,
+        val scopes: String = "openid email profile",
+        val clientSecret: String? = null,
+    )
+
+    data class SignInSession(
+        val accessToken: String,
+        val idToken: String,
+        val refreshToken: String?,
+        val expiresIn: Int?,
+    )
+
+    sealed class SignInResult {
+        data class Success(val session: SignInSession) : SignInResult()
+        data object Cancelled : SignInResult()
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Cross-platform naming
+
+| Concept | Expo | iOS | Android |
+| --- | --- | --- | --- |
+| Base URL option | `baseUrl` | `baseURL` | `baseUrl` |
+| Timeout option | `timeout` (ms, `10000`) | `timeout` (s, `10`) | `timeoutSeconds` (s, `10`) |
+| Redirect URI option | `redirectUri` | `redirectURI` | `redirectUri` |
+| Sign-in config | `SignInConfig` | `SignInConfiguration` | `SignInConfig` |
+| Cancelled result | `{ status: "cancelled" }` | `.cancelled` | `SignInResult.Cancelled` |
+| Success result | `{ status: "success", session }` | `.success(session)` | `SignInResult.Success(session)` |
